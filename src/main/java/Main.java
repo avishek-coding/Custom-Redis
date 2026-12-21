@@ -40,8 +40,9 @@ public class Main {
                 if(line.contains("ECHO")){
                     String respHearder = scanner.nextLine();
                     String respBody = scanner.nextLine();
-                    String respResponse = respHearder + "\\r\\n" + respBody + "\\r\\n";
+                    String respResponse = respHearder + "\r\n" + respBody + "\r\n";
                     clientSocket.getOutputStream().write(respResponse.getBytes());
+                    clientSocket.getOutputStream().flush();
                 }
             }
         } catch (IOException e) {
