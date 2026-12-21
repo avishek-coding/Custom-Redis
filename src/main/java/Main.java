@@ -37,6 +37,12 @@ public class Main {
                     clientSocket.getOutputStream().write("+PONG\r\n".getBytes());
                     clientSocket.getOutputStream().flush();
                 }
+                if(line.contains("ECHO")){
+                    String respHearder = scanner.nextLine();
+                    String respBody = scanner.nextLine();
+                    String respResponse = respHearder + "\\r\\n" + respBody + "\\r\\n";
+                    clientSocket.getOutputStream().write(respResponse.getBytes());
+                }
             }
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
