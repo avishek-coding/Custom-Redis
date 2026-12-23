@@ -11,7 +11,18 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class Main {
 
-    private static Map<String, String> database = new ConcurrentHashMap<>();
+    private static class ValueEntry {
+        String value;
+        long expiryTime;
+
+        ValueEntry(String value, long expiryTime) {
+            this.value = value;
+            this.expiryTime = expiryTime;
+        }
+    }
+
+    private static Map<String, ValueEntry> database =
+            new ConcurrentHashMap<>();
 
     public static void main(String[] args) {
 
@@ -80,19 +91,49 @@ public class Main {
 
                     else if (cmd.equals("SET")) {
 
-                        database.put(command[1], command[2]);
+                        String key = command[1];
+                        String value = command[2];
+
+                        long expiryTime = 0;
+
+                        if (command.length >= 5) {
+
+                            String option = command[3].toUpperCase();
+                            long time = Long.parseLong(command[4]);
+
+                            if (option.equals("EX")) {
+                                expiryTime = System.currentTimeMillis() + (time * 1000);
+                            }
+
+                            else if (option.equals("PX")) {
+                                expiryTime = System.currentTimeMillis() + time;
+                            }
+                        }
+
+                        database.put(key, new ValueEntry(value, expiryTime));
 
                         response = "+OK\r\n";
                     }
 
                     else if (cmd.equals("GET")) {
 
-                        String value = database.get(command[1]);
+                        String key = command[1];
 
-                        if (value == null) {
+                        ValueEntry entry = database.get(key);
+
+                        if (entry == null) {
                             response = "$-1\r\n";
-                        } else {
-                            response = encodingRespString(value);
+                        }
+
+                        else if (entry.expiryTime != 0 &&
+                                System.currentTimeMillis() >= entry.expiryTime) {
+
+                            database.remove(key, entry);
+                            response = "$-1\r\n";
+                        }
+
+                        else {
+                            response = encodingRespString(entry.value);
                         }
                     }
 
